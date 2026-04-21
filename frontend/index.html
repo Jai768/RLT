@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Patient Vital Signs Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f5f7fa;
+            color: #2c3e50;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+            padding: 30px 0;
+        }
+
+        h1 {
+            font-size: 2.5em;
+            color: #1a5490;
+            margin-bottom: 10px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+
+        .subtitle {
+            color: #7f8c8d;
+            font-size: 1.1em;
+            font-weight: 300;
+        }
+
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+
+        .patient-card {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+            border-left: 5px solid #3498db;
+            position: relative;
+        }
+
+        .patient-card:hover {
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+            transform: translateY(-2px);
+        }
+
+        .patient-card.critical {
+            border-left-color: #e74c3c;
+            background-color: #fff5f5;
+        }
+
+        .patient-card.warning {
+            border-left-color: #f39c12;
+            background-color: #fffaf0;
+        }
+
+        .patient-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #ecf0f1;
+            padding-bottom: 15px;
+        }
+
+        .patient-info h2 {
+            font-size: 1.4em;
+            color: #2c3e50;
+            margin-bottom: 5px;
+        }
+
+        .patient-info p {
+            color: #7f8c8d;
+            font-size: 0.95em;
+        }
+
+        .alert-badge {
+            display: none;
+            padding: 8px 16px;
+            border-radius: 50px;
+            font-weight: 600;
+            font-size: 0.85em;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .alert-badge.critical {
+            background-color: #e74c3c;
+            color: white;
+            display: inline-block;
+        }
+
+        .alert-badge.warning {
+            background-color: #f39c12;
+            color: white;
+            display: inline-block;
+        }
+
+        .vital-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .vital-item {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 3px solid #3498db;
+            transition: all 0.3s ease;
+        }
+
+        .vital-item.critical {
+            background-color: #ffe6e6;
+            border-left-color: #e74c3c;
+        }
+
+        .vital-item.warning {
+            background-color: #fff9e6;
+            border-left-color: #f39c12;
+        }
+
+        .vital-label {
+            display: block;
+            color: #7f8c8d;
+            font-size: 0.85em;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            margin-bottom: 8px;
+        }
+
+        .vital-value {
+            display: block;
+            font-size: 1.8em;
+            font-weight: 700;
+            color: #2c3e50;
+            margin-bottom: 5px;
+        }
+
+        .vital-unit {
+            color: #95a5a6;
+            font-size: 0.85em;
+            font-weight: 400;
+        }
+
+        .vital-status {
+            font-size: 0.75em;
+            color: #7f8c8d;
+            font-weight: 500;
+        }
+
+        .vital-status.normal {
+            color: #27ae60;
+        }
+
+        .vital-status.warning {
+            color: #f39c12;
+        }
+
+        .vital-status.critical {
+            color: #e74c3c;
+        }
+
+        .table-section {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            margin-top: 30px;
+        }
+
+        .table-section h2 {
+            color: #1a5490;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+            font-weight: 600;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        thead {
+            background-color: #f8f9fa;
+            border-bottom: 2px solid #ecf0f1;
+        }
+
+        th {
+            padding: 15px;
+            text-align: left;
+            color: #2c3e50;
+            font-weight: 600;
+            font-size: 0.95em;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+
+        td {
+            padding: 15px;
+            border-bottom: 1px solid #ecf0f1;
+            color: #2c3e50;
+        }
+
+        tbody tr:hover {
+            background-color: #f8f9fa;
+        }
+
+        tbody tr.critical {
+            background-color: #fff5f5;
+        }
+
+        tbody tr.warning {
+            background-color: #fffaf0;
+        }
+
+        .status-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 8px;
+        }
+
+        .status-indicator.normal {
+            background-color: #27ae60;
+        }
+
+        .status-indicator.warning {
+            background-color: #f39c12;
+        }
+
+        .status-indicator.critical {
+            background-color: #e74c3c;
+        }
+
+        .last-update {
+            color: #95a5a6;
+            font-size: 0.85em;
+            margin-top: 10px;
+        }
+
+        @media (max-width: 768px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+
+            h1 {
+                font-size: 1.8em;
+            }
+
+            .vital-grid {
+                grid-template-columns: 1fr;
+            }
+
+            table {
+                font-size: 0.9em;
+            }
+
+            th, td {
+                padding: 10px;
+            }
+        }
+
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 16px 24px;
+            border-radius: 8px;
+            font-weight: 600;
+            z-index: 1000;
+            animation: slideIn 0.3s ease;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        }
+
+        .notification.critical {
+            background-color: #e74c3c;
+            color: white;
+        }
+
+        .notification.warning {
+            background-color: #f39c12;
+            color: white;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🏥 Patient Vital Signs Dashboard</h1>
+            <p class="subtitle">Real-time monitoring of patient health metrics</p>
+        </header>
+
+        <div class="dashboard" id="dashboard"></div>
+
+        <div class="table-section">
+            <h2>Detailed Patient Records</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Status</th>
+                        <th>Patient Name</th>
+                        <th>Age</th>
+                        <th>Heart Rate</th>
+                        <th>Blood Pressure</th>
+                        <th>Temperature</th>
+                        <th>O₂ Saturation</th>
+                        <th>Respiratory Rate</th>
+                    </tr>
+                </thead>
+                <tbody id="table-body"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        const patientIds = [1, 2, 3];
+        const apiUrl = 'http://localhost:8000/data';
+        const patientData = {};
+        let lastAlerts = {};
+
+        // Normal ranges for vital signs
+        const normalRanges = {
+            heart_rate: { min: 60, max: 100 },
+            systolic: { min: 90, max: 140 },
+            diastolic: { min: 60, max: 90 },
+            temperature: { min: 36.5, max: 37.5 },
+            oxygen_saturation: { min: 95, max: 100 },
+            respiratory_rate: { min: 12, max: 20 },
+        };
+
+        const criticalRanges = {
+            heart_rate: { min: 40, max: 140 },
+            systolic: { min: 70, max: 180 },
+            diastolic: { min: 40, max: 110 },
+            temperature: { min: 35, max: 39.5 },
+            oxygen_saturation: { min: 90, max: 100 },
+            respiratory_rate: { min: 8, max: 30 },
+        };
+
+        function getVitalStatus(key, value) {
+            let actualValue = value;
+            if (key === 'blood_pressure') {
+                actualValue = value[0]; // Check systolic
+                key = 'systolic';
+            }
+
+            const critical = criticalRanges[key];
+            const normal = normalRanges[key];
+
+            if (actualValue < critical.min || actualValue > critical.max) {
+                return 'critical';
+            }
+            if (actualValue < normal.min || actualValue > normal.max) {
+                return 'warning';
+            }
+            return 'normal';
+        }
+
+        function showNotification(message, type) {
+            const notification = document.createElement('div');
+            notification.className = `notification ${type}`;
+            notification.textContent = message;
+            document.body.appendChild(notification);
+
+            setTimeout(() => {
+                notification.remove();
+            }, 5000);
+        }
+
+        async function fetchPatient(patientId) {
+            try {
+                const res = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ patient_id: patientId })
+                });
+                if (!res.ok) throw new Error('Network response not ok: ' + res.status);
+                return await res.json();
+            } catch (err) {
+                console.error('Fetch error for patient', patientId, err);
+                return null;
+            }
+        }
+
+        function getStatusClass(status) {
+            if (status === 'critical') return 'critical';
+            if (status === 'warning') return 'warning';
+            return 'normal';
+        }
+
+        function updateDashboard(data) {
+            if (!data) return;
+
+            const patientId = data.patient_id;
+            patientData[patientId] = data;
+
+            const dashboard = document.getElementById('dashboard');
+            let card = document.getElementById(`card-${patientId}`);
+
+            const hrStatus = getVitalStatus('heart_rate', data.heart_rate);
+            const bpStatus = getVitalStatus('blood_pressure', data.blood_pressure);
+            const tempStatus = getVitalStatus('temperature', data.temperature);
+            const o2Status = getVitalStatus('oxygen_saturation', data.oxygen_saturation);
+            const rrStatus = getVitalStatus('respiratory_rate', data.respiratory_rate);
+
+            const statuses = [hrStatus, bpStatus, tempStatus, o2Status, rrStatus];
+            const overallStatus = statuses.includes('critical') ? 'critical' : statuses.includes('warning') ? 'warning' : 'normal';
+
+            // Check for alerts
+            const alertKey = `${patientId}-${overallStatus}`;
+            if (overallStatus === 'critical' && lastAlerts[patientId] !== 'critical') {
+                showNotification(`🚨 CRITICAL ALERT: ${data.name} - Check vitals immediately!`, 'critical');
+                lastAlerts[patientId] = 'critical';
+            } else if (overallStatus === 'warning' && lastAlerts[patientId] !== 'warning') {
+                showNotification(`⚠️ WARNING: ${data.name} - Monitor vitals`, 'warning');
+                lastAlerts[patientId] = 'warning';
+            }
+
+            if (!card) {
+                card = document.createElement('div');
+                card.id = `card-${patientId}`;
+                card.className = `patient-card ${getStatusClass(overallStatus)}`;
+                dashboard.appendChild(card);
+            }
+
+            card.className = `patient-card ${getStatusClass(overallStatus)}`;
+
+            const alertDisplay = overallStatus === 'critical' ? 'critical' : overallStatus === 'warning' ? 'warning' : 'none';
+
+            card.innerHTML = `
+                <div class="patient-header">
+                    <div class="patient-info">
+                        <h2>${data.name}</h2>
+                        <p>Age: ${data.age} years</p>
+                    </div>
+                    ${overallStatus === 'critical' ? '<span class="alert-badge critical">⚠️ Critical</span>' : ''}
+                    ${overallStatus === 'warning' ? '<span class="alert-badge warning">���️ Warning</span>' : ''}
+                </div>
+                <div class="vital-grid">
+                    <div class="vital-item ${getStatusClass(hrStatus)}">
+                        <span class="vital-label">Heart Rate</span>
+                        <span class="vital-value">${data.heart_rate}</span>
+                        <span class="vital-unit">bpm</span>
+                        <span class="vital-status ${hrStatus}">${hrStatus.toUpperCase()}</span>
+                    </div>
+                    <div class="vital-item ${getStatusClass(bpStatus)}">
+                        <span class="vital-label">Blood Pressure</span>
+                        <span class="vital-value">${data.blood_pressure[0]}/${data.blood_pressure[1]}</span>
+                        <span class="vital-unit">mmHg</span>
+                        <span class="vital-status ${bpStatus}">${bpStatus.toUpperCase()}</span>
+                    </div>
+                    <div class="vital-item ${getStatusClass(tempStatus)}">
+                        <span class="vital-label">Temperature</span>
+                        <span class="vital-value">${data.temperature}</span>
+                        <span class="vital-unit">°C</span>
+                        <span class="vital-status ${tempStatus}">${tempStatus.toUpperCase()}</span>
+                    </div>
+                    <div class="vital-item ${getStatusClass(o2Status)}">
+                        <span class="vital-label">O₂ Saturation</span>
+                        <span class="vital-value">${data.oxygen_saturation}</span>
+                        <span class="vital-unit">%</span>
+                        <span class="vital-status ${o2Status}">${o2Status.toUpperCase()}</span>
+                    </div>
+                    <div class="vital-item ${getStatusClass(rrStatus)}">
+                        <span class="vital-label">Respiratory Rate</span>
+                        <span class="vital-value">${data.respiratory_rate}</span>
+                        <span class="vital-unit">breaths/min</span>
+                        <span class="vital-status ${rrStatus}">${rrStatus.toUpperCase()}</span>
+                    </div>
+                </div>
+                <div class="last-update">Last updated: ${new Date().toLocaleTimeString()}</div>
+            `;
+        }
+
+        function updateTable(data) {
+            if (!data) return;
+
+            const patientId = data.patient_id;
+            const tbody = document.getElementById('table-body');
+            let row = document.getElementById(`row-${patientId}`);
+
+            const hrStatus = getVitalStatus('heart_rate', data.heart_rate);
+            const bpStatus = getVitalStatus('blood_pressure', data.blood_pressure);
+            const tempStatus = getVitalStatus('temperature', data.temperature);
+            const o2Status = getVitalStatus('oxygen_saturation', data.oxygen_saturation);
+            const rrStatus = getVitalStatus('respiratory_rate', data.respiratory_rate);
+
+            const statuses = [hrStatus, bpStatus, tempStatus, o2Status, rrStatus];
+            const overallStatus = statuses.includes('critical') ? 'critical' : statuses.includes('warning') ? 'warning' : 'normal';
+
+            if (!row) {
+                row = document.createElement('tr');
+                row.id = `row-${patientId}`;
+                tbody.appendChild(row);
+            }
+
+            row.className = getStatusClass(overallStatus);
+            row.innerHTML = `
+                <td><span class="status-indicator ${overallStatus}"></span>${overallStatus.charAt(0).toUpperCase() + overallStatus.slice(1)}</td>
+                <td>${data.name}</td>
+                <td>${data.age}</td>
+                <td>${data.heart_rate} bpm</td>
+                <td>${data.blood_pressure[0]}/${data.blood_pressure[1]} mmHg</td>
+                <td>${data.temperature} °C</td>
+                <td>${data.oxygen_saturation} %</td>
+                <td>${data.respiratory_rate} /min</td>
+            `;
+        }
+
+        async function refreshAll() {
+            await Promise.all(patientIds.map(async (id) => {
+                const data = await fetchPatient(id);
+                if (data) {
+                    updateDashboard(data);
+                    updateTable(data);
+                }
+            }));
+        }
+
+        // Initial load and refresh every 2 seconds
+        refreshAll();
+        setInterval(refreshAll, 2000);
+    </script>
+</body>
+</html>
+
