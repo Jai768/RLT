@@ -43,7 +43,7 @@ def generate_patient_data(patient_id: int):
     prev_o2 = patient["oxygen_saturation"][-1]
     prev_rr = patient["respiratory_rate"][-1]
 
-    heart = int(prev_hr + random.randint(-5, 5))
+    heart = max(60,int(prev_hr + random.randint(-5, 5)))
     bp = [int(prev_bp[0] + random.randint(-10, 10)), int(prev_bp[1] + random.randint(-5, 5))]
     temp = float(round(prev_temp + random.uniform(-0.5, 0.5), 1))
     o2 = int(prev_o2 + random.randint(-2, 2))

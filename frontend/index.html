@@ -3,344 +3,593 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Patient Vital Signs Dashboard</title>
+    <title>Patient Vital Signs Dashboard — AI Health Monitor</title>
+    <meta name="description" content="Real-time AI-powered patient vital signs monitoring dashboard with neural network health status classification.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
+        :root {
+            --bg-primary:   #0d1117;
+            --bg-card:      #161b22;
+            --bg-card-alt:  #1c2230;
+            --border:       rgba(255,255,255,0.08);
+            --text-primary: #e6edf3;
+            --text-muted:   #7d8590;
+            --text-dim:     #484f58;
+
+            /* state colours */
+            --c-normal:   #3fb950;
+            --c-active:   #58a6ff;
+            --c-warning:  #e3b341;
+            --c-critical: #f85149;
+
+            /* glow versions */
+            --g-normal:   rgba(63,185,80,.18);
+            --g-active:   rgba(88,166,255,.18);
+            --g-warning:  rgba(227,179,65,.18);
+            --g-critical: rgba(248,81,73,.20);
+
+            --radius: 14px;
+            --transition: 0.28s ease;
         }
+
+        *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
 
         body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background-color: #f5f7fa;
-            color: #2c3e50;
-            padding: 20px;
+            font-family: 'Inter', system-ui, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            padding: 28px 20px 60px;
         }
 
-        .container {
-            max-width: 1400px;
-            margin: 0 auto;
-        }
+        /* ── scrollbar ──────────────────────────────── */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-primary); }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
 
+        .container { max-width: 1380px; margin: 0 auto; }
+
+        /* ── header ─────────────────────────────────── */
         header {
-            text-align: center;
-            margin-bottom: 40px;
-            padding: 30px 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 36px;
+            flex-wrap: wrap;
+            gap: 16px;
         }
 
-        h1 {
-            font-size: 2.5em;
-            color: #1a5490;
-            margin-bottom: 10px;
+        .header-title h1 {
+            font-size: 1.85rem;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            background: linear-gradient(135deg, #e6edf3 30%, #58a6ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header-title p {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            font-weight: 400;
+            margin-top: 4px;
+        }
+
+        .header-badges {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .ai-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 14px;
+            border-radius: 99px;
+            font-size: 0.78rem;
             font-weight: 600;
-            letter-spacing: 0.5px;
+            letter-spacing: 0.3px;
+            background: rgba(88,166,255,0.12);
+            border: 1px solid rgba(88,166,255,0.35);
+            color: var(--c-active);
         }
 
-        .subtitle {
-            color: #7f8c8d;
-            font-size: 1.1em;
-            font-weight: 300;
+        .ai-badge .dot {
+            width: 7px; height: 7px;
+            border-radius: 50%;
+            background: var(--c-active);
+            animation: pulse-dot 1.8s infinite;
         }
 
+        #model-status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 14px;
+            border-radius: 99px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            background: rgba(63,185,80,0.10);
+            border: 1px solid rgba(63,185,80,0.30);
+            color: var(--c-normal);
+        }
+
+        #model-status-badge.error {
+            background: rgba(248,81,73,0.10);
+            border-color: rgba(248,81,73,0.30);
+            color: var(--c-critical);
+        }
+
+        @keyframes pulse-dot {
+            0%,100% { opacity:1; transform:scale(1); }
+            50% { opacity:.4; transform:scale(.7); }
+        }
+
+        /* ── stat strip ─────────────────────────────── */
+        .stat-strip {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 14px;
+            margin-bottom: 28px;
+        }
+
+        .stat-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 18px 20px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .stat-icon {
+            font-size: 1.6rem;
+            width: 44px; height: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 10px;
+            background: rgba(255,255,255,0.04);
+            flex-shrink: 0;
+        }
+
+        .stat-info span {
+            display: block;
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            font-weight: 500;
+            margin-bottom: 3px;
+        }
+
+        .stat-info strong {
+            font-size: 1.55rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        /* ── patient cards ───────────────────────────── */
         .dashboard {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
-            gap: 25px;
-            margin-bottom: 30px;
+            grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+            gap: 20px;
+            margin-bottom: 28px;
         }
 
         .patient-card {
-            background: white;
-            border-radius: 12px;
-            padding: 25px;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-            transition: all 0.3s ease;
-            border-left: 5px solid #3498db;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 24px;
+            transition: transform var(--transition), box-shadow var(--transition), border-color var(--transition);
             position: relative;
+            overflow: hidden;
+        }
+
+        .patient-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 3px;
+            background: var(--c-active);
+            transition: background var(--transition);
+        }
+
+        .patient-card.state-normal::before  { background: var(--c-normal); }
+        .patient-card.state-active::before  { background: var(--c-active); }
+        .patient-card.state-warning::before { background: var(--c-warning); }
+        .patient-card.state-critical::before{ background: var(--c-critical); }
+
+        .patient-card.state-critical {
+            border-color: rgba(248,81,73,0.28);
+            background: linear-gradient(135deg, var(--bg-card), rgba(248,81,73,0.04));
+        }
+        .patient-card.state-warning {
+            border-color: rgba(227,179,65,0.25);
+            background: linear-gradient(135deg, var(--bg-card), rgba(227,179,65,0.04));
+        }
+        .patient-card.state-normal {
+            border-color: rgba(63,185,80,0.22);
         }
 
         .patient-card:hover {
-            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
-            transform: translateY(-2px);
+            transform: translateY(-3px);
+            box-shadow: 0 16px 40px rgba(0,0,0,0.4);
         }
 
-        .patient-card.critical {
-            border-left-color: #e74c3c;
-            background-color: #fff5f5;
-        }
-
-        .patient-card.warning {
-            border-left-color: #f39c12;
-            background-color: #fffaf0;
-        }
-
+        /* patient header */
         .patient-header {
             display: flex;
+            align-items: flex-start;
             justify-content: space-between;
-            align-items: start;
             margin-bottom: 20px;
-            border-bottom: 2px solid #ecf0f1;
-            padding-bottom: 15px;
         }
 
         .patient-info h2 {
-            font-size: 1.4em;
-            color: #2c3e50;
-            margin-bottom: 5px;
+            font-size: 1.18rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 3px;
         }
 
         .patient-info p {
-            color: #7f8c8d;
-            font-size: 0.95em;
+            color: var(--text-muted);
+            font-size: 0.85rem;
         }
 
-        .alert-badge {
-            display: none;
-            padding: 8px 16px;
-            border-radius: 50px;
-            font-weight: 600;
-            font-size: 0.85em;
+        /* AI status badge on card */
+        .ai-status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 5px 12px;
+            border-radius: 99px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            letter-spacing: 0.4px;
             text-transform: uppercase;
-            letter-spacing: 0.5px;
+            border: 1px solid transparent;
+            transition: all var(--transition);
+            white-space: nowrap;
         }
 
-        .alert-badge.critical {
-            background-color: #e74c3c;
-            color: white;
-            display: inline-block;
-        }
+        .ai-status-badge.state-normal   { background: var(--g-normal);   border-color: rgba(63,185,80,.35);   color: var(--c-normal);   }
+        .ai-status-badge.state-active   { background: var(--g-active);   border-color: rgba(88,166,255,.35);  color: var(--c-active);   }
+        .ai-status-badge.state-warning  { background: var(--g-warning);  border-color: rgba(227,179,65,.35);  color: var(--c-warning);  }
+        .ai-status-badge.state-critical { background: var(--g-critical); border-color: rgba(248,81,73,.40);   color: var(--c-critical); animation: blink 1.2s step-end infinite; }
 
-        .alert-badge.warning {
-            background-color: #f39c12;
-            color: white;
-            display: inline-block;
-        }
+        @keyframes blink { 50% { opacity: 0.55; } }
 
+        /* vitals grid */
         .vital-grid {
             display: grid;
             grid-template-columns: repeat(2, 1fr);
-            gap: 15px;
-            margin-bottom: 15px;
+            gap: 12px;
+            margin-bottom: 16px;
         }
 
         .vital-item {
-            background: #f8f9fa;
-            padding: 15px;
-            border-radius: 8px;
-            border-left: 3px solid #3498db;
-            transition: all 0.3s ease;
+            background: var(--bg-card-alt);
+            border: 1px solid var(--border);
+            padding: 14px;
+            border-radius: 10px;
+            transition: border-color var(--transition);
         }
 
-        .vital-item.critical {
-            background-color: #ffe6e6;
-            border-left-color: #e74c3c;
-        }
-
-        .vital-item.warning {
-            background-color: #fff9e6;
-            border-left-color: #f39c12;
-        }
+        .vital-item.vital-critical { border-color: rgba(248,81,73,.40); background: rgba(248,81,73,.05); }
+        .vital-item.vital-warning  { border-color: rgba(227,179,65,.35); background: rgba(227,179,65,.05); }
+        .vital-item.vital-normal   { border-color: rgba(63,185,80,.25); }
 
         .vital-label {
             display: block;
-            color: #7f8c8d;
-            font-size: 0.85em;
+            color: var(--text-muted);
+            font-size: 0.72rem;
             font-weight: 600;
             text-transform: uppercase;
-            letter-spacing: 0.3px;
-            margin-bottom: 8px;
+            letter-spacing: 0.5px;
+            margin-bottom: 6px;
         }
 
         .vital-value {
             display: block;
-            font-size: 1.8em;
+            font-size: 1.6rem;
             font-weight: 700;
-            color: #2c3e50;
-            margin-bottom: 5px;
+            color: var(--text-primary);
+            line-height: 1;
+            margin-bottom: 4px;
         }
 
         .vital-unit {
-            color: #95a5a6;
-            font-size: 0.85em;
-            font-weight: 400;
+            color: var(--text-dim);
+            font-size: 0.78rem;
         }
 
-        .vital-status {
-            font-size: 0.75em;
-            color: #7f8c8d;
+        .vital-flag {
+            display: inline-block;
+            font-size: 0.7rem;
+            font-weight: 600;
+            padding: 1px 7px;
+            border-radius: 4px;
+            margin-top: 4px;
+        }
+        .vital-flag.flag-normal   { background: var(--g-normal);  color: var(--c-normal); }
+        .vital-flag.flag-warning  { background: var(--g-warning); color: var(--c-warning); }
+        .vital-flag.flag-critical { background: var(--g-critical);color: var(--c-critical); }
+
+        /* AI confidence bar */
+        .ai-section {
+            background: var(--bg-card-alt);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 14px;
+            margin-top: 4px;
+        }
+
+        .ai-section-label {
+            font-size: 0.72rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 10px;
+        }
+
+        .confidence-bars {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .conf-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.75rem;
+        }
+
+        .conf-label {
+            min-width: 70px;
+            color: var(--text-muted);
             font-weight: 500;
         }
 
-        .vital-status.normal {
-            color: #27ae60;
+        .conf-bar-bg {
+            flex: 1;
+            height: 6px;
+            background: rgba(255,255,255,0.06);
+            border-radius: 99px;
+            overflow: hidden;
         }
 
-        .vital-status.warning {
-            color: #f39c12;
+        .conf-bar-fill {
+            height: 100%;
+            border-radius: 99px;
+            transition: width 0.5s ease;
         }
 
-        .vital-status.critical {
-            color: #e74c3c;
-        }
+        .conf-bar-fill.bar-normal   { background: var(--c-normal); }
+        .conf-bar-fill.bar-active   { background: var(--c-active); }
+        .conf-bar-fill.bar-warning  { background: var(--c-warning); }
+        .conf-bar-fill.bar-critical { background: var(--c-critical); }
 
-        .table-section {
-            background: white;
-            border-radius: 12px;
-            padding: 30px;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-            margin-top: 30px;
-        }
-
-        .table-section h2 {
-            color: #1a5490;
-            margin-bottom: 20px;
-            font-size: 1.5em;
-            font-weight: 600;
-        }
-
-        table {
-            width: 100%;
-            border-collapse: collapse;
-        }
-
-        thead {
-            background-color: #f8f9fa;
-            border-bottom: 2px solid #ecf0f1;
-        }
-
-        th {
-            padding: 15px;
-            text-align: left;
-            color: #2c3e50;
-            font-weight: 600;
-            font-size: 0.95em;
-            text-transform: uppercase;
-            letter-spacing: 0.3px;
-        }
-
-        td {
-            padding: 15px;
-            border-bottom: 1px solid #ecf0f1;
-            color: #2c3e50;
-        }
-
-        tbody tr:hover {
-            background-color: #f8f9fa;
-        }
-
-        tbody tr.critical {
-            background-color: #fff5f5;
-        }
-
-        tbody tr.warning {
-            background-color: #fffaf0;
-        }
-
-        .status-indicator {
-            width: 12px;
-            height: 12px;
-            border-radius: 50%;
-            display: inline-block;
-            margin-right: 8px;
-        }
-
-        .status-indicator.normal {
-            background-color: #27ae60;
-        }
-
-        .status-indicator.warning {
-            background-color: #f39c12;
-        }
-
-        .status-indicator.critical {
-            background-color: #e74c3c;
+        .conf-pct {
+            min-width: 34px;
+            text-align: right;
+            color: var(--text-muted);
+            font-variant-numeric: tabular-nums;
         }
 
         .last-update {
-            color: #95a5a6;
-            font-size: 0.85em;
-            margin-top: 10px;
+            margin-top: 12px;
+            color: var(--text-dim);
+            font-size: 0.75rem;
         }
 
-        @media (max-width: 768px) {
-            .dashboard {
-                grid-template-columns: 1fr;
-            }
-
-            h1 {
-                font-size: 1.8em;
-            }
-
-            .vital-grid {
-                grid-template-columns: 1fr;
-            }
-
-            table {
-                font-size: 0.9em;
-            }
-
-            th, td {
-                padding: 10px;
-            }
+        /* ── table section ───────────────────────────── */
+        .table-section {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 28px 28px 24px;
         }
 
-        .notification {
+        .table-section h2 {
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        table { width: 100%; border-collapse: collapse; }
+
+        thead { border-bottom: 1px solid var(--border); }
+
+        th {
+            padding: 10px 14px;
+            text-align: left;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-muted);
+        }
+
+        td {
+            padding: 13px 14px;
+            border-bottom: 1px solid rgba(255,255,255,0.04);
+            font-size: 0.88rem;
+            color: var(--text-primary);
+            font-variant-numeric: tabular-nums;
+        }
+
+        tbody tr:last-child td { border-bottom: none; }
+        tbody tr { transition: background var(--transition); }
+        tbody tr:hover { background: rgba(255,255,255,0.03); }
+
+        .row-critical { background: rgba(248,81,73,0.04); }
+        .row-warning  { background: rgba(227,179,65,0.04); }
+
+        /* status dot + label in table */
+        .tbl-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-weight: 600;
+            font-size: 0.82rem;
+        }
+
+        .tbl-dot {
+            width: 8px; height: 8px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        .tbl-dot.state-normal   { background: var(--c-normal); }
+        .tbl-dot.state-active   { background: var(--c-active); }
+        .tbl-dot.state-warning  { background: var(--c-warning); }
+        .tbl-dot.state-critical { background: var(--c-critical); box-shadow: 0 0 6px var(--c-critical); animation: blink 1.2s step-end infinite; }
+
+        .tbl-icon { font-size: 1rem; }
+
+        .conf-pill {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 99px;
+            font-size: 0.74rem;
+            font-weight: 600;
+            background: rgba(255,255,255,0.06);
+            color: var(--text-muted);
+        }
+
+        /* ── notifications ───────────────────────────── */
+        #notification-container {
             position: fixed;
             top: 20px;
             right: 20px;
-            padding: 16px 24px;
-            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            z-index: 9999;
+        }
+
+        .notif {
+            padding: 14px 20px;
+            border-radius: 10px;
+            font-size: 0.88rem;
             font-weight: 600;
-            z-index: 1000;
+            max-width: 320px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
             animation: slideIn 0.3s ease;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            border: 1px solid transparent;
         }
 
-        .notification.critical {
-            background-color: #e74c3c;
-            color: white;
+        .notif.notif-critical {
+            background: rgba(248,81,73,0.15);
+            border-color: rgba(248,81,73,0.4);
+            color: #ffa29e;
         }
 
-        .notification.warning {
-            background-color: #f39c12;
-            color: white;
+        .notif.notif-warning {
+            background: rgba(227,179,65,0.15);
+            border-color: rgba(227,179,65,0.4);
+            color: #f0c66a;
         }
 
         @keyframes slideIn {
-            from {
-                transform: translateX(400px);
-                opacity: 0;
-            }
-            to {
-                transform: translateX(0);
-                opacity: 1;
-            }
+            from { transform: translateX(360px); opacity: 0; }
+            to   { transform: translateX(0);     opacity: 1; }
+        }
+
+        /* ── responsive ──────────────────────────────── */
+        @media (max-width: 900px) {
+            .stat-strip { grid-template-columns: repeat(2,1fr); }
+            .dashboard  { grid-template-columns: 1fr; }
+        }
+
+        @media (max-width: 600px) {
+            .stat-strip { grid-template-columns: 1fr 1fr; }
+            .vital-grid { grid-template-columns: 1fr; }
+            table { font-size: 0.8rem; }
+            th, td { padding: 9px 10px; }
+            header { flex-direction: column; align-items: flex-start; }
         }
     </style>
 </head>
 <body>
+    <div id="notification-container"></div>
+
     <div class="container">
+        <!-- Header -->
         <header>
-            <h1>🏥 Patient Vital Signs Dashboard</h1>
-            <p class="subtitle">Real-time monitoring of patient health metrics</p>
+            <div class="header-title">
+                <h1>🏥 Patient Vital Signs Dashboard</h1>
+                <p>Real-time monitoring with AI health status classification</p>
+            </div>
+            <div class="header-badges">
+                <span class="ai-badge"><span class="dot"></span>Neural Network Active</span>
+                <span id="model-status-badge">⬤ Model Ready</span>
+            </div>
         </header>
 
+        <!-- Stat strip -->
+        <div class="stat-strip">
+            <div class="stat-card">
+                <div class="stat-icon">👥</div>
+                <div class="stat-info">
+                    <span>Total Patients</span>
+                    <strong id="stat-total">3</strong>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon" style="color:var(--c-critical)">🚨</div>
+                <div class="stat-info">
+                    <span>Critical</span>
+                    <strong id="stat-critical" style="color:var(--c-critical)">–</strong>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon" style="color:var(--c-warning)">⚠️</div>
+                <div class="stat-info">
+                    <span>At Risk</span>
+                    <strong id="stat-warning" style="color:var(--c-warning)">–</strong>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon" style="color:var(--c-normal)">✅</div>
+                <div class="stat-info">
+                    <span>Stable</span>
+                    <strong id="stat-normal" style="color:var(--c-normal)">–</strong>
+                </div>
+            </div>
+        </div>
+
+        <!-- Patient cards -->
         <div class="dashboard" id="dashboard"></div>
 
+        <!-- Table -->
         <div class="table-section">
-            <h2>Detailed Patient Records</h2>
+            <h2>🗂 Detailed Patient Records</h2>
             <table>
                 <thead>
                     <tr>
-                        <th>Status</th>
-                        <th>Patient Name</th>
+                        <th>AI Status</th>
+                        <th>Patient</th>
                         <th>Age</th>
                         <th>Heart Rate</th>
                         <th>Blood Pressure</th>
                         <th>Temperature</th>
-                        <th>O₂ Saturation</th>
-                        <th>Respiratory Rate</th>
+                        <th>O₂ Sat.</th>
+                        <th>Resp. Rate</th>
+                        <th>Confidence</th>
                     </tr>
                 </thead>
                 <tbody id="table-body"></tbody>
@@ -349,214 +598,320 @@
     </div>
 
     <script>
-        const patientIds = [1, 2, 3];
-        const apiUrl = 'http://localhost:8000/data';
+        const patientIds  = [1, 2, 3];
+        const apiBase     = 'http://localhost:8000';
         const patientData = {};
-        let lastAlerts = {};
+        let   lastAlerts  = {};
 
-        // Normal ranges for vital signs
+        // Normal & critical thresholds for per-vital colouring in the UI
         const normalRanges = {
-            heart_rate: { min: 60, max: 100 },
-            systolic: { min: 90, max: 140 },
-            diastolic: { min: 60, max: 90 },
-            temperature: { min: 36.5, max: 37.5 },
-            oxygen_saturation: { min: 95, max: 100 },
-            respiratory_rate: { min: 12, max: 20 },
+            heart_rate:         { min:60,  max:100 },
+            systolic:           { min:90,  max:140 },
+            diastolic:          { min:60,  max:90  },
+            temperature:        { min:97.5,max:99.0},
+            oxygen_saturation:  { min:95,  max:100 },
+            respiratory_rate:   { min:12,  max:20  },
         };
-
         const criticalRanges = {
-            heart_rate: { min: 40, max: 140 },
-            systolic: { min: 70, max: 180 },
-            diastolic: { min: 40, max: 110 },
-            temperature: { min: 35, max: 39.5 },
-            oxygen_saturation: { min: 90, max: 100 },
-            respiratory_rate: { min: 8, max: 30 },
+            heart_rate:         { min:40,  max:150 },
+            systolic:           { min:70,  max:180 },
+            diastolic:          { min:40,  max:110 },
+            temperature:        { min:95,  max:102 },
+            oxygen_saturation:  { min:88,  max:100 },
+            respiratory_rate:   { min:6,   max:30  },
         };
 
-        function getVitalStatus(key, value) {
-            let actualValue = value;
-            if (key === 'blood_pressure') {
-                actualValue = value[0]; // Check systolic
-                key = 'systolic';
-            }
-
-            const critical = criticalRanges[key];
-            const normal = normalRanges[key];
-
-            if (actualValue < critical.min || actualValue > critical.max) {
-                return 'critical';
-            }
-            if (actualValue < normal.min || actualValue > normal.max) {
-                return 'warning';
-            }
+        // ------------------------------------------------------------------
+        // Helpers
+        // ------------------------------------------------------------------
+        function vitalFlag(key, value) {
+            const n = normalRanges[key], c = criticalRanges[key];
+            if (!n || !c) return 'normal';
+            if (value < c.min || value > c.max) return 'critical';
+            if (value < n.min || value > n.max) return 'warning';
             return 'normal';
         }
 
-        function showNotification(message, type) {
-            const notification = document.createElement('div');
-            notification.className = `notification ${type}`;
-            notification.textContent = message;
-            document.body.appendChild(notification);
+        // Convert °C (stored in backend) → °F for the model
+        function celsiusToFahrenheit(c) { return parseFloat((c * 9/5 + 32).toFixed(1)); }
 
-            setTimeout(() => {
-                notification.remove();
-            }, 5000);
-        }
+        // Bar colour class per confidence label
+        const barClass = { 'At Rest':'bar-normal', 'Running':'bar-active', 'At Risk':'bar-warning', 'Critical':'bar-critical' };
+        const statusToCss = { normal:'state-normal', active:'state-active', warning:'state-warning', critical:'state-critical' };
 
-        async function fetchPatient(patientId) {
+        // ------------------------------------------------------------------
+        // API calls
+        // ------------------------------------------------------------------
+        async function fetchVitals(patientId) {
             try {
-                const res = await fetch(apiUrl, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ patient_id: patientId })
+                const res = await fetch(`${apiBase}/data`, {
+                    method:  'POST',
+                    headers: { 'Content-Type':'application/json' },
+                    body:    JSON.stringify({ patient_id: patientId }),
                 });
-                if (!res.ok) throw new Error('Network response not ok: ' + res.status);
+                if (!res.ok) throw new Error(res.status);
                 return await res.json();
-            } catch (err) {
-                console.error('Fetch error for patient', patientId, err);
+            } catch(e) {
+                console.error('fetchVitals error:', e);
                 return null;
             }
         }
 
-        function getStatusClass(status) {
-            if (status === 'critical') return 'critical';
-            if (status === 'warning') return 'warning';
-            return 'normal';
+        async function fetchClassification(data) {
+            try {
+                // The model was trained on °F temperatures; backend stores °C-equivalent values.
+                // The original synthetic data used values like 97.5–105 (°F range) for temperature.
+                // Backend generates temperature values starting around 98.6 (already in °F-like scale).
+                const tempForModel = data.temperature;   // backend stores in the °F range used in training
+
+                const res = await fetch(`${apiBase}/classify`, {
+                    method:  'POST',
+                    headers: { 'Content-Type':'application/json' },
+                    body: JSON.stringify({
+                        age:               data.age,
+                        heart_rate:        data.heart_rate,
+                        systolic:          data.blood_pressure[0],
+                        diastolic:         data.blood_pressure[1],
+                        temperature:       tempForModel,
+                        oxygen_saturation: data.oxygen_saturation,
+                        respiratory_rate:  data.respiratory_rate,
+                    }),
+                });
+                if (!res.ok) throw new Error(res.status);
+                return await res.json();
+            } catch(e) {
+                console.error('classify error:', e);
+                return null;
+            }
         }
 
-        function updateDashboard(data) {
+        // ------------------------------------------------------------------
+        // Notification
+        // ------------------------------------------------------------------
+        function showNotif(msg, type) {
+            const el = document.createElement('div');
+            el.className = `notif notif-${type}`;
+            el.innerHTML = msg;
+            document.getElementById('notification-container').appendChild(el);
+            setTimeout(() => el.remove(), 6000);
+        }
+
+        // ------------------------------------------------------------------
+        // Model status check
+        // ------------------------------------------------------------------
+        async function checkModelStatus() {
+            try {
+                const res = await fetch(`${apiBase}/model/status`);
+                const badge = document.getElementById('model-status-badge');
+                if (res.ok) {
+                    badge.textContent = '⬤ Model Ready';
+                    badge.classList.remove('error');
+                } else {
+                    badge.textContent = '⬤ Model Unavailable';
+                    badge.classList.add('error');
+                }
+            } catch(e) {
+                const badge = document.getElementById('model-status-badge');
+                badge.textContent = '⬤ Model Unavailable';
+                badge.classList.add('error');
+            }
+        }
+
+        // ------------------------------------------------------------------
+        // Stat strip update
+        // ------------------------------------------------------------------
+        function updateStats() {
+            let critical=0, warning=0, normal=0;
+            for (const id of patientIds) {
+                const d = patientData[id];
+                if (!d) continue;
+                const s = d._aiStatus;
+                if (!s) continue;
+                if (s === 'critical') critical++;
+                else if (s === 'warning' || s === 'At Risk') warning++;
+                else normal++;
+            }
+            document.getElementById('stat-critical').textContent = critical;
+            document.getElementById('stat-warning').textContent  = warning;
+            document.getElementById('stat-normal').textContent   = normal;
+        }
+
+        // ------------------------------------------------------------------
+        // Card render
+        // ------------------------------------------------------------------
+        function updateDashboard(data, classification) {
             if (!data) return;
+            const id = data.patient_id;
 
-            const patientId = data.patient_id;
-            patientData[patientId] = data;
+            // merge classification into data store
+            if (classification) data._aiStatus = classification.status;
+            patientData[id] = data;
 
-            const dashboard = document.getElementById('dashboard');
-            let card = document.getElementById(`card-${patientId}`);
+            const aiState = classification ? statusToCss[classification.status] || 'state-active' : '';
+            const aiLabel = classification ? `${classification.icon} ${classification.label}` : '…';
+            const aiConf  = classification ? `${classification.confidence}%` : '';
 
-            const hrStatus = getVitalStatus('heart_rate', data.heart_rate);
-            const bpStatus = getVitalStatus('blood_pressure', data.blood_pressure);
-            const tempStatus = getVitalStatus('temperature', data.temperature);
-            const o2Status = getVitalStatus('oxygen_saturation', data.oxygen_saturation);
-            const rrStatus = getVitalStatus('respiratory_rate', data.respiratory_rate);
-
-            const statuses = [hrStatus, bpStatus, tempStatus, o2Status, rrStatus];
-            const overallStatus = statuses.includes('critical') ? 'critical' : statuses.includes('warning') ? 'warning' : 'normal';
-
-            // Check for alerts
-            const alertKey = `${patientId}-${overallStatus}`;
-            if (overallStatus === 'critical' && lastAlerts[patientId] !== 'critical') {
-                showNotification(`🚨 CRITICAL ALERT: ${data.name} - Check vitals immediately!`, 'critical');
-                lastAlerts[patientId] = 'critical';
-            } else if (overallStatus === 'warning' && lastAlerts[patientId] !== 'warning') {
-                showNotification(`⚠️ WARNING: ${data.name} - Monitor vitals`, 'warning');
-                lastAlerts[patientId] = 'warning';
+            // alert logic
+            if (classification) {
+                if (classification.status === 'critical' && lastAlerts[id] !== 'critical') {
+                    showNotif(`🚨 <b>CRITICAL:</b> ${data.name} — check vitals immediately!`, 'critical');
+                    lastAlerts[id] = 'critical';
+                } else if (classification.status === 'warning' && lastAlerts[id] !== 'warning') {
+                    showNotif(`⚠️ <b>AT RISK:</b> ${data.name} — monitor closely.`, 'warning');
+                    lastAlerts[id] = 'warning';
+                } else if (classification.status === 'normal' || classification.status === 'active') {
+                    lastAlerts[id] = classification.status;
+                }
             }
 
+            const hr   = data.heart_rate;
+            const sys  = data.blood_pressure[0];
+            const dia  = data.blood_pressure[1];
+            const temp = data.temperature;
+            const o2   = data.oxygen_saturation;
+            const rr   = data.respiratory_rate;
+
+            const hrF   = vitalFlag('heart_rate', hr);
+            const sysF  = vitalFlag('systolic', sys);
+            const tempF = vitalFlag('temperature', temp);
+            const o2F   = vitalFlag('oxygen_saturation', o2);
+            const rrF   = vitalFlag('respiratory_rate', rr);
+
+            function flag(f) { return `<span class="vital-flag flag-${f}">${f.toUpperCase()}</span>`; }
+
+            // confidence bars
+            let confBars = '';
+            if (classification && classification.probabilities) {
+                const entries = Object.entries(classification.probabilities);
+                const barz = { 'At Rest':'bar-normal','Running':'bar-active','At Risk':'bar-warning','Critical':'bar-critical' };
+                confBars = entries.map(([lbl, pct]) => `
+                    <div class="conf-row">
+                        <span class="conf-label">${lbl}</span>
+                        <div class="conf-bar-bg">
+                            <div class="conf-bar-fill ${barz[lbl]||''}" style="width:${pct}%"></div>
+                        </div>
+                        <span class="conf-pct">${pct}%</span>
+                    </div>`).join('');
+            }
+
+            const dashboard = document.getElementById('dashboard');
+            let card = document.getElementById(`card-${id}`);
             if (!card) {
                 card = document.createElement('div');
-                card.id = `card-${patientId}`;
-                card.className = `patient-card ${getStatusClass(overallStatus)}`;
+                card.id = `card-${id}`;
                 dashboard.appendChild(card);
             }
 
-            card.className = `patient-card ${getStatusClass(overallStatus)}`;
-
-            const alertDisplay = overallStatus === 'critical' ? 'critical' : overallStatus === 'warning' ? 'warning' : 'none';
-
+            card.className = `patient-card ${aiState}`;
             card.innerHTML = `
                 <div class="patient-header">
                     <div class="patient-info">
                         <h2>${data.name}</h2>
-                        <p>Age: ${data.age} years</p>
+                        <p>Age: ${data.age} yrs</p>
                     </div>
-                    ${overallStatus === 'critical' ? '<span class="alert-badge critical">⚠️ Critical</span>' : ''}
-                    ${overallStatus === 'warning' ? '<span class="alert-badge warning">���️ Warning</span>' : ''}
+                    <span class="ai-status-badge ${aiState}">${aiLabel}</span>
                 </div>
+
                 <div class="vital-grid">
-                    <div class="vital-item ${getStatusClass(hrStatus)}">
+                    <div class="vital-item vital-${hrF}">
                         <span class="vital-label">Heart Rate</span>
-                        <span class="vital-value">${data.heart_rate}</span>
-                        <span class="vital-unit">bpm</span>
-                        <span class="vital-status ${hrStatus}">${hrStatus.toUpperCase()}</span>
+                        <span class="vital-value">${hr}</span>
+                        <span class="vital-unit">bpm &nbsp;${flag(hrF)}</span>
                     </div>
-                    <div class="vital-item ${getStatusClass(bpStatus)}">
+                    <div class="vital-item vital-${sysF}">
                         <span class="vital-label">Blood Pressure</span>
-                        <span class="vital-value">${data.blood_pressure[0]}/${data.blood_pressure[1]}</span>
-                        <span class="vital-unit">mmHg</span>
-                        <span class="vital-status ${bpStatus}">${bpStatus.toUpperCase()}</span>
+                        <span class="vital-value">${sys}/${dia}</span>
+                        <span class="vital-unit">mmHg &nbsp;${flag(sysF)}</span>
                     </div>
-                    <div class="vital-item ${getStatusClass(tempStatus)}">
+                    <div class="vital-item vital-${tempF}">
                         <span class="vital-label">Temperature</span>
-                        <span class="vital-value">${data.temperature}</span>
-                        <span class="vital-unit">°C</span>
-                        <span class="vital-status ${tempStatus}">${tempStatus.toUpperCase()}</span>
+                        <span class="vital-value">${temp}</span>
+                        <span class="vital-unit">°F &nbsp;${flag(tempF)}</span>
                     </div>
-                    <div class="vital-item ${getStatusClass(o2Status)}">
+                    <div class="vital-item vital-${o2F}">
                         <span class="vital-label">O₂ Saturation</span>
-                        <span class="vital-value">${data.oxygen_saturation}</span>
-                        <span class="vital-unit">%</span>
-                        <span class="vital-status ${o2Status}">${o2Status.toUpperCase()}</span>
+                        <span class="vital-value">${o2}</span>
+                        <span class="vital-unit">% &nbsp;${flag(o2F)}</span>
                     </div>
-                    <div class="vital-item ${getStatusClass(rrStatus)}">
+                    <div class="vital-item vital-${rrF}" style="grid-column:1/-1">
                         <span class="vital-label">Respiratory Rate</span>
-                        <span class="vital-value">${data.respiratory_rate}</span>
-                        <span class="vital-unit">breaths/min</span>
-                        <span class="vital-status ${rrStatus}">${rrStatus.toUpperCase()}</span>
+                        <span class="vital-value">${rr}</span>
+                        <span class="vital-unit">breaths/min &nbsp;${flag(rrF)}</span>
                     </div>
                 </div>
-                <div class="last-update">Last updated: ${new Date().toLocaleTimeString()}</div>
+
+                ${confBars ? `
+                <div class="ai-section">
+                    <div class="ai-section-label">🤖 AI Confidence Breakdown</div>
+                    <div class="confidence-bars">${confBars}</div>
+                </div>` : ''}
+
+                <div class="last-update">Updated ${new Date().toLocaleTimeString()}</div>
             `;
         }
 
-        function updateTable(data) {
+        // ------------------------------------------------------------------
+        // Table render
+        // ------------------------------------------------------------------
+        function updateTable(data, classification) {
             if (!data) return;
-
-            const patientId = data.patient_id;
+            const id = data.patient_id;
             const tbody = document.getElementById('table-body');
-            let row = document.getElementById(`row-${patientId}`);
-
-            const hrStatus = getVitalStatus('heart_rate', data.heart_rate);
-            const bpStatus = getVitalStatus('blood_pressure', data.blood_pressure);
-            const tempStatus = getVitalStatus('temperature', data.temperature);
-            const o2Status = getVitalStatus('oxygen_saturation', data.oxygen_saturation);
-            const rrStatus = getVitalStatus('respiratory_rate', data.respiratory_rate);
-
-            const statuses = [hrStatus, bpStatus, tempStatus, o2Status, rrStatus];
-            const overallStatus = statuses.includes('critical') ? 'critical' : statuses.includes('warning') ? 'warning' : 'normal';
-
+            let row = document.getElementById(`row-${id}`);
             if (!row) {
                 row = document.createElement('tr');
-                row.id = `row-${patientId}`;
+                row.id = `row-${id}`;
                 tbody.appendChild(row);
             }
 
-            row.className = getStatusClass(overallStatus);
+            const aiState = classification ? statusToCss[classification.status] || '' : '';
+            const rowClass = classification
+                ? (classification.status === 'critical' ? 'row-critical' : classification.status === 'warning' ? 'row-warning' : '')
+                : '';
+            row.className = rowClass;
+
+            const statusCell = classification
+                ? `<span class="tbl-status">
+                       <span class="tbl-dot ${aiState}"></span>
+                       <span class="tbl-icon">${classification.icon}</span>
+                       ${classification.label}
+                   </span>`
+                : '–';
+
+            const confCell = classification ? `<span class="conf-pill">${classification.confidence}%</span>` : '–';
+
             row.innerHTML = `
-                <td><span class="status-indicator ${overallStatus}"></span>${overallStatus.charAt(0).toUpperCase() + overallStatus.slice(1)}</td>
+                <td>${statusCell}</td>
                 <td>${data.name}</td>
                 <td>${data.age}</td>
                 <td>${data.heart_rate} bpm</td>
                 <td>${data.blood_pressure[0]}/${data.blood_pressure[1]} mmHg</td>
-                <td>${data.temperature} °C</td>
-                <td>${data.oxygen_saturation} %</td>
-                <td>${data.respiratory_rate} /min</td>
+                <td>${data.temperature} °F</td>
+                <td>${data.oxygen_saturation}%</td>
+                <td>${data.respiratory_rate}/min</td>
+                <td>${confCell}</td>
             `;
         }
 
+        // ------------------------------------------------------------------
+        // Main refresh loop
+        // ------------------------------------------------------------------
         async function refreshAll() {
             await Promise.all(patientIds.map(async (id) => {
-                const data = await fetchPatient(id);
-                if (data) {
-                    updateDashboard(data);
-                    updateTable(data);
-                }
+                const data = await fetchVitals(id);
+                if (!data) return;
+
+                const classification = await fetchClassification(data);
+                updateDashboard(data, classification);
+                updateTable(data, classification);
             }));
+            updateStats();
         }
 
-        // Initial load and refresh every 2 seconds
+        // Boot
+        checkModelStatus();
         refreshAll();
-        setInterval(refreshAll, 2000);
+        setInterval(refreshAll, 3000);
     </script>
 </body>
 </html>
-
